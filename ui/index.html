@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR Route Assistant</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>VR Route Assistant <span class="ver" id="versionTag"></span></h1>
+        <p class="subtitle" id="mapStatus">Cargando datos del mapa...</p>
+      </div>
+      <span class="pill pill-off" id="connPill">Esperando ETS2</span>
+    </header>
+
+    <section class="card power-card">
+      <div>
+        <div class="label" data-i18n="powerHeader">ASISTENTE DE VOZ</div>
+        <div class="power-state" id="powerLabel">ACTIVADO</div>
+      </div>
+      <button id="toggleBtn" class="power-btn on" type="button">Apagar</button>
+    </section>
+
+    <section class="card job-card">
+      <div class="card-head">
+        <span class="label" data-i18n="jobHeader">TRABAJO ACTUAL</span>
+        <span class="speed-badge" id="speedBadge">-- km/h</span>
+      </div>
+      <div class="destination" id="destLabel">Sin trabajo activo</div>
+      <div class="job-meta" id="jobMeta">Inicia un trabajo en ETS2 o pulsa Conducción Demo</div>
+      <div class="stats-row">
+        <div class="stat">
+          <span class="stat-label" data-i18n="remaining">RESTANTE</span>
+          <span class="stat-value" id="distValue">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label" data-i18n="eta">ETA</span>
+          <span class="stat-value" id="etaValue">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label" data-i18n="limit">LÍMITE</span>
+          <span class="stat-value" id="limitValue">--</span>
+        </div>
+      </div>
+      <div class="dest-row">
+        <input id="manualDestInput" list="cityList" type="text" placeholder="Destino manual (ciudad)..." />
+        <datalist id="cityList"></datalist>
+        <button id="setDestBtn" class="btn-mini" type="button" data-i18n="setDest">Fijar</button>
+        <button id="clearDestBtn" class="btn-mini btn-ghost" type="button" data-i18n="autoDest">Auto</button>
+      </div>
+    </section>
+
+    <section class="card callout-card">
+      <div class="card-head">
+        <span class="label" data-i18n="nextCalloutHeader">PRÓXIMO AVISO</span>
+        <span class="callout-tag" id="landmarkTag"></span>
+      </div>
+      <div class="next-turn" id="nextTurnText">Esperando indicaciones de ruta...</div>
+      <ul class="speech-log" id="speechLog"></ul>
+    </section>
+
+    <div class="actions-row">
+      <button id="testVoiceBtn" class="btn" type="button" data-i18n="testVoice">Probar voz</button>
+      <button id="demoBtn" class="btn btn-secondary" type="button">Conducción Demo</button>
+    </div>
+
+    <details class="card settings-card">
+      <summary data-i18n="settingsSummary">Ajustes de voz y alertas</summary>
+      <div class="settings-grid">
+        <label class="field">
+          <span data-i18n="language">Idioma</span>
+          <select id="languageSelect">
+            <option value="es">Español</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="units">Unidades</span>
+          <select id="unitsSelect">
+            <option value="metric" data-i18n="unitsMetric">Métrico (km, m)</option>
+            <option value="imperial" data-i18n="unitsImperial">Imperial (mi, ft)</option>
+          </select>
+        </label>
+        <label class="field full">
+          <span data-i18n="voice">Voz</span>
+          <select id="voiceSelect">
+            <option value="" data-i18n="voiceAuto">Automática</option>
+          </select>
+        </label>
+        <label class="field">
+          <span><span data-i18n="volume">Volumen</span> (<span id="volLabel">90%</span>)</span>
+          <input id="volumeRange" type="range" min="0" max="1" step="0.05" value="0.9" />
+        </label>
+        <label class="field">
+          <span><span data-i18n="rate">Velocidad</span> (<span id="rateLabel">1.0x</span>)</span>
+          <input id="rateRange" type="range" min="0.6" max="1.5" step="0.05" value="1.0" />
+        </label>
+        <label class="field full">
+          <span><span data-i18n="overspeedMargin">Margen de exceso</span> (<span id="marginLabel">5</span> km/h)</span>
+          <input id="marginRange" type="range" min="0" max="25" step="1" value="5" />
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="chkTurns" checked /> <span data-i18n="chkTurns">Giros paso a paso</span></label>
+        <label><input type="checkbox" id="chkLandmarks" checked /> <span data-i18n="chkLandmarks">Puntos (gasolinera, peajes, tren)</span></label>
+        <label><input type="checkbox" id="chkOverspeed" checked /> <span data-i18n="chkOverspeed">Aviso de exceso de velocidad</span></label>
+        <label><input type="checkbox" id="chkFatigue" checked /> <span data-i18n="chkFatigue">Recordatorio de descanso</span></label>
+        <label><input type="checkbox" id="chkDamage" checked /> <span data-i18n="chkDamage">Alertas de daño</span></label>
+        <label><input type="checkbox" id="chkParking" checked /> <span data-i18n="chkParking">Alerta freno de mano</span></label>
+        <label><input type="checkbox" id="chkQuips" checked /> <span data-i18n="chkQuips">Comentarios divertidos</span></label>
+      </div>
+      <div class="setup-block">
+        <div class="label" data-i18n="setupHeader">MAPAS Y VOCES (OPCIONAL)</div>
+        <div class="setup-row">
+          <input id="gameDirInput" type="text" placeholder="Carpeta de ETS2 / ATS..." />
+          <button id="browseGameBtn" class="btn-mini" type="button" data-i18n="browse">Buscar</button>
+        </div>
+        <div class="setup-actions">
+          <button id="processMapsBtn" class="btn-mini" type="button" data-i18n="processMaps">Procesar mapas</button>
+          <button id="downloadPiperBtn" class="btn-mini btn-ghost" type="button" data-i18n="downloadPiper">Descargar voces Piper</button>
+        </div>
+        <div class="setup-status" id="setupStatus"></div>
+      </div>
+    </details>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Binaries & build artifacts
+*.exe
+*.exe~
+*.dll
+*.lib
+*.exp
+*.pdb
+*.zip
+build/
+dist/
+release/
+
+# User / extracted data & local assets (never commit proprietary data)
+map-data/
+piper/
+sdk/
+.local/
+*.onnx
+*.onnx.json
+*.geojson
+europe-*.json
+
+# Environment & OS files
+.env
+.env.*
+Thumbs.db
+.DS_Store

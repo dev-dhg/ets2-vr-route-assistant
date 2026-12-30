@@ -1,0 +1,48 @@
+stages:
+  - test
+  - build
+
+variables:
+  GOOS: windows
+  GOARCH: amd64
+  SCS_SDK_URL: https://download.eurotrucksimulator2.com/scs_sdk_1_16.zip
+
+test:
+  stage: test
+  image: golang:1.26
+  script:
+    - go vet ./...
+    - go test -v ./...
+
+build:
+  stage: build
+  image: golang:1.26
+  script:
+    - go build -ldflags "-H=windowsgui" -o vr-route-assistant.exe ./cmd/vr-route-assistant
+  artifacts:
+    paths:
+      - vr-route-assistant.exe
+    expire_in: 1 week
+
+build-plugin:
+  stage: build
+  image: debian:bookworm
+  script:
+    - apt-get update && apt-get install -y --no-install-recommends cmake g++-mingw-w64-x86-64 curl unzip ca-certificates
+    - mkdir -p sdk
+    - curl -fsSL "$SCS_SDK_URL" -o sdk/scs_sdk_1_16.zip
+    - unzip -q sdk/scs_sdk_1_16.zip -d sdk
+    - |
+      if [ ! -f sdk/scs_sdk_1_16/include/scssdk_telemetry.h ]; then
+        HDR=$(find sdk -name scssdk_telemetry.h | head -n 1)
+        SDK_ROOT=$(dirname "$(dirname "$HDR")")
+        mkdir -p sdk/scs_sdk_1_16
+        cp -r "$SDK_ROOT"/* sdk/scs_sdk_1_16/
+      fi
+    - cmake -S plugins/telemetry_plugin -B build/plugin -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ -DCMAKE_BUILD_TYPE=Release
+    - cmake --build build/plugin
+  artifacts:
+    paths:
+      - build/plugin/libVRVoiceAssistant.dll
+      - build/plugin/VRVoiceAssistant.dll
+    expire_in: 1 week

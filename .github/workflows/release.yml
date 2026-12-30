@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      SCS_SDK_URL: https://download.eurotrucksimulator2.com/scs_sdk_1_16.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+      - name: Build release binary
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $commit = (git rev-parse --short=7 HEAD).Trim()
+          $ldflags = "-H=windowsgui -X vr-route-assistant/internal/version.Base=$tag -X vr-route-assistant/internal/version.Commit=$commit -X vr-route-assistant/internal/version.Dirty=false"
+          go build -ldflags $ldflags -o vr-route-assistant.exe ./cmd/vr-route-assistant
+      - name: Download SCS SDK 1.16 & Build C++ Plugin
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path sdk | Out-Null
+          Invoke-WebRequest -Uri $env:SCS_SDK_URL -OutFile sdk/scs_sdk_1_16.zip -UseBasicParsing
+          Expand-Archive -Path sdk/scs_sdk_1_16.zip -DestinationPath sdk -Force
+          if (-not (Test-Path sdk/scs_sdk_1_16/include/scssdk_telemetry.h)) {
+            $found = Get-ChildItem sdk -Recurse -Filter scssdk_telemetry.h | Select-Object -First 1
+            if (-not $found) { throw "scssdk_telemetry.h not found in SCS SDK archive" }
+            $sdkRoot = Split-Path (Split-Path $found.FullName -Parent) -Parent
+            New-Item -ItemType Directory -Force -Path sdk/scs_sdk_1_16 | Out-Null
+            Copy-Item "$sdkRoot/*" sdk/scs_sdk_1_16/ -Recurse -Force
+          }
+          cmake -S plugins/telemetry_plugin -B build/plugin -G "Visual Studio 17 2022" -A x64
+          cmake --build build/plugin --config Release
+      - name: Package ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/stage/plugins | Out-Null
+          Copy-Item vr-route-assistant.exe dist/stage/
+          Copy-Item build/plugin/Release/VRVoiceAssistant.dll dist/stage/plugins/
+          Copy-Item README.md dist/stage/
+          Copy-Item INSTALL.md dist/stage/
+          Compress-Archive -Path dist/stage/* -DestinationPath dist/VR-Route-Assistant-Windows.zip -Force
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/VR-Route-Assistant-Windows.zip
