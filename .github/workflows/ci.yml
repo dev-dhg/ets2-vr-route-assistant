@@ -32,14 +32,14 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path sdk | Out-Null
           Invoke-WebRequest -Uri $env:SCS_SDK_URL -OutFile sdk/scs_sdk_1_16.zip -UseBasicParsing
-          Expand-Archive -Path sdk/scs_sdk_1_16.zip -DestinationPath sdk -Force
-          if (-not (Test-Path sdk/scs_sdk_1_16/include/scssdk_telemetry.h)) {
-            $found = Get-ChildItem sdk -Recurse -Filter scssdk_telemetry.h | Select-Object -First 1
-            if (-not $found) { throw "scssdk_telemetry.h not found in SCS SDK archive" }
-            $sdkRoot = Split-Path (Split-Path $found.FullName -Parent) -Parent
-            New-Item -ItemType Directory -Force -Path sdk/scs_sdk_1_16 | Out-Null
-            Copy-Item "$sdkRoot/*" sdk/scs_sdk_1_16/ -Recurse -Force
-          }
+          if (Test-Path sdk/_extract) { Remove-Item -Path sdk/_extract -Recurse -Force }
+          Expand-Archive -Path sdk/scs_sdk_1_16.zip -DestinationPath sdk/_extract -Force
+          $found = Get-ChildItem sdk/_extract -Recurse -Filter scssdk_telemetry.h | Select-Object -First 1
+          if (-not $found) { throw "scssdk_telemetry.h not found in SCS SDK archive" }
+          $sdkRoot = Split-Path (Split-Path $found.FullName -Parent) -Parent
+          New-Item -ItemType Directory -Force -Path sdk/scs_sdk_1_16 | Out-Null
+          Copy-Item (Join-Path $sdkRoot '*') sdk/scs_sdk_1_16/ -Recurse -Force
+          Remove-Item -Path sdk/_extract -Recurse -Force
       - name: Configure & Build C++ Plugin (x64 Release)
         shell: pwsh
         run: |
