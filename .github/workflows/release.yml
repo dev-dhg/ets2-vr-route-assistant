@@ -38,7 +38,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path sdk/scs_sdk_1_16 | Out-Null
           Copy-Item (Join-Path $sdkRoot '*') sdk/scs_sdk_1_16/ -Recurse -Force
           Remove-Item -Path sdk/_extract -Recurse -Force
-          cmake -S plugins/telemetry_plugin -B build/plugin -G "Visual Studio 17 2022" -A x64
+          cmake -S plugins/telemetry_plugin -B build/plugin -A x64
           cmake --build build/plugin --config Release
       - name: Package ZIP
         shell: pwsh
